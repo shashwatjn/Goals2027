@@ -141,7 +141,7 @@ fun SettingsScreen(onPreview: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Strict lock", color = TextC, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                Switch(checked = Store.strict, onCheckedChange = { Store.setStrict(it) })
+                Switch(checked = Store.strict, onCheckedChange = { Store.changeStrict(it) })
             }
             Text(
                 "Tip: leave it off for the first 2 weeks. You only get a reminder. Turn it on once the habit has formed.",

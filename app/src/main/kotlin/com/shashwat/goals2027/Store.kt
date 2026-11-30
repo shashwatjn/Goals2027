@@ -173,7 +173,7 @@ object Store {
         save()
     }
 
-    fun setStrict(v: Boolean) {
+    fun changeStrict(v: Boolean) {
         strict = v
         save()
     }
