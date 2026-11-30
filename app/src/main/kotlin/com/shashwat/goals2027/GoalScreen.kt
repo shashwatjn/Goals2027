@@ -227,7 +227,7 @@ fun MonthlySection(g: Goal) {
         if (last != null && last.value < 0) {
             Spacer(Modifier.height(10.dp))
             Text(
-                "Last logged month was negative. Rule: trade at half size next month and keep to the checklist.",
+                "Last logged month was negative. Check the checklist: was it a loss within plan, or did a rule get broken?",
                 color = RedC, fontSize = 13.sp
             )
         }

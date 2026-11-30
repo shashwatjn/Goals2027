@@ -56,7 +56,6 @@ fun CheckInScreen(lock: Boolean, onDone: () -> Unit) {
     var moved by remember { mutableStateOf(existing?.moved ?: "") }
     var didnt by remember { mutableStateOf(existing?.didnt ?: "") }
     var fix by remember { mutableStateOf(existing?.fix ?: "") }
-    var energy by remember { mutableStateOf(existing?.energy ?: 3) }
     var rest by remember { mutableStateOf(existing?.rest ?: false) }
     var showBypass by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -172,23 +171,6 @@ fun CheckInScreen(lock: Boolean, onDone: () -> Unit) {
                 label = { Text("One fix for next week") }
             )
             Spacer(Modifier.height(12.dp))
-            Text("Energy this week", color = TextC, fontSize = 14.sp)
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (1..5).forEach { n ->
-                    Box(
-                        Modifier
-                            .width(46.dp)
-                            .height(40.dp)
-                            .background(if (energy == n) Amber else TrackC, RoundedCornerShape(12.dp))
-                            .clickable { energy = n },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("$n", color = if (energy == n) Color.Black else TextC, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("I took at least one real rest day", color = TextC, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Switch(checked = rest, onCheckedChange = { rest = it })
@@ -208,7 +190,7 @@ fun CheckInScreen(lock: Boolean, onDone: () -> Unit) {
                     }
                     counts.forEach { (id, n) -> Store.addCount(id, n) }
                     Store.submitReview(
-                        Review(week, LocalDate.now().toString(), moved.trim(), didnt.trim(), fix.trim(), energy, rest)
+                        Review(week, LocalDate.now().toString(), moved.trim(), didnt.trim(), fix.trim(), 0, rest)
                     )
                     if (existing == null) Store.addWin("Weekly check-in done (week of $week)")
                     onDone()

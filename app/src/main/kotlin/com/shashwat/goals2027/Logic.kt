@@ -102,7 +102,7 @@ object Logic {
                 val last = g.entries.sortedBy { it.date }.lastOrNull()
                 when {
                     last == null -> Status("Not started", 0)
-                    last.value < 0 -> Status("Cut size", 2)
+                    last.value < 0 -> Status("Negative month", 2)
                     last.value >= g.target -> Status("On track", 1)
                     else -> Status("Below target", 2)
                 }

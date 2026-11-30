@@ -73,7 +73,7 @@ fun WinsScreen() {
             item { Text("Past reviews", color = Amber, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
             items(reviews.sortedByDescending { it.week }) { r ->
                 GCard {
-                    Text("Week of ${r.week}  -  energy ${r.energy}/5" + (if (r.rest) "  -  rested" else ""),
+                    Text("Week of ${r.week}" + (if (r.rest) "  -  rested" else ""),
                         color = TextC, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     Text("Moved: ${r.moved}", color = MutedC, fontSize = 13.sp)
