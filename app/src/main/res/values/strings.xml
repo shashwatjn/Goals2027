@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Goals 2027</string>
+    <string name="lock_service_desc">Detects when you open another app so the weekly Goals 2027 check-in can appear first. It does not read anything on your screen.</string>
+</resources>
