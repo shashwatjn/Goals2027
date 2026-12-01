@@ -53,6 +53,7 @@ fun CheckInScreen(lock: Boolean, onDone: () -> Unit) {
     var weight by remember { mutableStateOf("") }
     var monthRet by remember { mutableStateOf("") }
     val counts = remember { mutableStateMapOf<String, Int>() }
+    val streakText = remember { mutableStateMapOf<String, String>() }
     var moved by remember { mutableStateOf(existing?.moved ?: "") }
     var didnt by remember { mutableStateOf(existing?.didnt ?: "") }
     var fix by remember { mutableStateOf(existing?.fix ?: "") }
@@ -128,17 +129,13 @@ fun CheckInScreen(lock: Boolean, onDone: () -> Unit) {
         if (streakGoals.isNotEmpty() || dueMilestones.isNotEmpty()) {
             GCard {
                 streakGoals.forEach { g ->
-                    val doneToday = g.days.contains(LocalDate.now().toString())
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "${g.emoji} ${g.title}  (${Logic.streak(g)} days)",
-                            color = TextC, fontSize = 14.sp, modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = { Store.markStreakToday(g.id) }, enabled = !doneToday,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(g.accent), contentColor = Color.Black)
-                        ) { Text(if (doneToday) "Done" else "Today") }
-                    }
+                    OutlinedTextField(
+                        value = streakText[g.id] ?: "", onValueChange = { streakText[g.id] = it },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        label = { Text("${g.emoji} ${g.title}: streak days now (now ${Logic.streak(g)})") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    Spacer(Modifier.height(8.dp))
                 }
                 if (dueMilestones.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
@@ -189,6 +186,7 @@ fun CheckInScreen(lock: Boolean, onDone: () -> Unit) {
                         tradeGoal?.let { Store.setMonthly(it.id, LocalDate.now().withDayOfMonth(1).toString(), r) }
                     }
                     counts.forEach { (id, n) -> Store.addCount(id, n) }
+                    streakText.forEach { (id, t) -> t.trim().toIntOrNull()?.let { Store.setStreak(id, it) } }
                     Store.submitReview(
                         Review(week, LocalDate.now().toString(), moved.trim(), didnt.trim(), fix.trim(), 0, rest)
                     )

@@ -13,3 +13,7 @@ Settings > Strict lock (off by default, so the first weeks are reminders only). 
 ## Editing quotes
 
 Edit `tools/quotes_main.txt` and `tools/quotes_rest.txt` (`kind|author|text`), then run `python3 tools/gen_quotes.py` to regenerate `app/src/main/assets/quotes.json`.
+
+## NightLock import
+
+See `NIGHTLOCK_INTEGRATION.md` for the summary format Goals 2027 reads.

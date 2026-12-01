@@ -30,6 +30,8 @@ object Store {
         private set
     var bypassWeek: String = ""
         private set
+    var imported: Set<String> = emptySet()
+        private set
 
     fun init(ctx: Context) {
         if (loaded) return
@@ -43,6 +45,7 @@ object Store {
         snoozeUntil = p.getLong("snoozeUntil", 0L)
         snoozeUsedWeek = p.getString("snoozeUsedWeek", "") ?: ""
         bypassWeek = p.getString("bypassWeek", "") ?: ""
+        imported = p.getString("imported", "")!!.split("|").filter { it.isNotBlank() }.toSet()
         loaded = true
         save()
     }
@@ -58,6 +61,7 @@ object Store {
             .putLong("snoozeUntil", snoozeUntil)
             .putString("snoozeUsedWeek", snoozeUsedWeek)
             .putString("bypassWeek", bypassWeek)
+            .putString("imported", imported.joinToString("|"))
             .apply()
     }
 
@@ -148,6 +152,57 @@ object Store {
             val h = if (notes.isEmpty()) g.history else g.history + "${today()}: ${notes.joinToString(", ")}"
             g.copy(title = title, target = newTarget, deadline = deadline, history = h)
         }
+    }
+
+    fun editMilestone(id: String, index: Int, title: String, due: String) {
+        updateGoal(id) { g ->
+            g.copy(milestones = g.milestones.mapIndexed { i, m ->
+                if (i == index) m.copy(title = title, due = due) else m
+            })
+        }
+    }
+
+    fun deleteMilestone(id: String, index: Int) {
+        updateGoal(id) { g -> g.copy(milestones = g.milestones.filterIndexed { i, _ -> i != index }) }
+    }
+
+    fun moveMilestone(id: String, index: Int, delta: Int) {
+        updateGoal(id) { g ->
+            val to = index + delta
+            if (index !in g.milestones.indices || to !in g.milestones.indices) g
+            else {
+                val list = g.milestones.toMutableList()
+                val m = list.removeAt(index)
+                list.add(to, m)
+                g.copy(milestones = list)
+            }
+        }
+    }
+
+    /** Set the streak to exactly n days ending today (for example the Duolingo number). */
+    fun setStreak(id: String, n: Int) {
+        val before = goals.find { it.id == id } ?: return
+        val count = n.coerceIn(0, 3650)
+        val t = LocalDate.now()
+        val days = (0 until count).map { t.minusDays(it.toLong()).toString() }.reversed()
+        updateGoal(id) { it.copy(days = days) }
+        if (count in listOf(7, 30, 50, 100, 200, 300, 365) && Logic.streak(before) != count) {
+            addWin("${before.emoji} $count-day streak: ${before.title}")
+        }
+    }
+
+    /** Set a counter to exactly n in total. */
+    fun setCountTotal(id: String, n: Int) {
+        val g = goals.find { it.id == id } ?: return
+        val target = n.coerceAtLeast(0)
+        val cur = g.entries.size
+        if (target > cur) addCount(id, target - cur)
+        else if (target < cur) updateGoal(id) { it.copy(entries = it.entries.take(target)) }
+    }
+
+    fun markImported(key: String) {
+        imported = imported + key
+        save()
     }
 
     fun submitReview(r: Review) {

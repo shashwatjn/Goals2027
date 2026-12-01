@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
     private var lock by mutableStateOf(false)
     private var openCheckIn by mutableStateOf(false)
     private var launchedByLock = false
+    private var pendingImport by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     )
+                    pendingImport?.let { t -> ImportDialog(t) { pendingImport = null } }
                 }
             }
         }
@@ -79,6 +81,10 @@ class MainActivity : ComponentActivity() {
         lock = wantsLock && Logic.lockDue(LocalDateTime.now())
         if (lock) launchedByLock = true
         openCheckIn = i?.getBooleanExtra("checkin", false) ?: false
+        if (i?.action == android.content.Intent.ACTION_SEND) {
+            val t = i.getStringExtra(android.content.Intent.EXTRA_TEXT)
+            if (!t.isNullOrBlank()) pendingImport = t
+        }
     }
 }
 

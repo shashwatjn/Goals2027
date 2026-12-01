@@ -143,6 +143,7 @@ fun NumberSection(g: Goal, accent: Color) {
 
 @Composable
 fun CounterSection(g: Goal, accent: Color) {
+    var total by remember { mutableStateOf("") }
     GCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${g.entries.size}", color = TextC, fontSize = 40.sp, fontWeight = FontWeight.Bold)
@@ -156,6 +157,26 @@ fun CounterSection(g: Goal, accent: Color) {
             ) { Text("+1") }
             OutlinedButton(onClick = { Store.removeCount(g.id) }) { Text("Undo last", color = MutedC) }
         }
+        Spacer(Modifier.height(12.dp))
+        Text("Or type the total so far", color = MutedC, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = total, onValueChange = { total = it },
+                modifier = Modifier.weight(1f), singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                placeholder = { Text("e.g. ${g.entries.size + 3}") }
+            )
+            Spacer(Modifier.width(10.dp))
+            Button(
+                onClick = {
+                    total.trim().toIntOrNull()?.let {
+                        Store.setCountTotal(g.id, it)
+                        total = ""
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
+            ) { Text("Set") }
+        }
         val byMonth = g.entries.groupBy { it.date.take(7) }.toSortedMap()
         if (byMonth.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
@@ -167,17 +188,30 @@ fun CounterSection(g: Goal, accent: Color) {
 @Composable
 fun StreakSection(g: Goal, accent: Color) {
     val today = LocalDate.now()
-    val doneToday = g.days.contains(today.toString())
     val set = g.days.toSet()
+    var days by remember { mutableStateOf("") }
     GCard {
         Text("🔥 ${Logic.streak(g)} day streak", color = TextC, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("Best way to keep it: 5 minutes, same time every day.", color = MutedC, fontSize = 13.sp)
+        Text("Type the number from your app, for example the Duolingo streak.", color = MutedC, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
-        Button(
-            onClick = { Store.markStreakToday(g.id) },
-            enabled = !doneToday,
-            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
-        ) { Text(if (doneToday) "Done for today" else "I did it today") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = days, onValueChange = { days = it },
+                modifier = Modifier.weight(1f), singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                placeholder = { Text("Streak days now") }
+            )
+            Spacer(Modifier.width(10.dp))
+            Button(
+                onClick = {
+                    days.trim().toIntOrNull()?.let {
+                        Store.setStreak(g.id, it)
+                        days = ""
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
+            ) { Text("Set") }
+        }
         Spacer(Modifier.height(14.dp))
         Text("Last 28 days", color = MutedC, fontSize = 12.sp)
         Spacer(Modifier.height(6.dp))
@@ -251,8 +285,11 @@ fun MonthlySection(g: Goal) {
 @Composable
 fun MilestoneSection(g: Goal) {
     var showAdd by remember { mutableStateOf(false) }
+    var editIndex by remember { mutableStateOf(-1) }
+    var deleteIndex by remember { mutableStateOf(-1) }
     GCard {
         Text("Milestones", color = TextC, fontWeight = FontWeight.SemiBold)
+        Text("Tap Edit to change a title or date, or use the arrows to reorder.", color = MutedC, fontSize = 12.sp)
         Spacer(Modifier.height(6.dp))
         g.milestones.forEachIndexed { i, m ->
             val overdue = !m.done && (try {
@@ -270,32 +307,81 @@ fun MilestoneSection(g: Goal) {
                     )
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 48.dp)) {
+                TextButton(onClick = { editIndex = i }) { Text("Edit", color = Amber, fontSize = 13.sp) }
+                TextButton(onClick = { deleteIndex = i }) { Text("Delete", color = RedC, fontSize = 13.sp) }
+                TextButton(onClick = { Store.moveMilestone(g.id, i, -1) }, enabled = i > 0) {
+                    Text("Up", color = MutedC, fontSize = 13.sp)
+                }
+                TextButton(onClick = { Store.moveMilestone(g.id, i, 1) }, enabled = i < g.milestones.size - 1) {
+                    Text("Down", color = MutedC, fontSize = 13.sp)
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = { showAdd = true }) { Text("Add milestone", color = Amber) }
     }
     if (showAdd) {
-        var title by remember { mutableStateOf("") }
-        var due by remember { mutableStateOf(LocalDate.now().plusMonths(1).toString()) }
-        AlertDialog(
-            onDismissRequest = { showAdd = false },
-            title = { Text("New milestone") },
-            text = {
-                Column {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = due, onValueChange = { due = it }, label = { Text("Due (YYYY-MM-DD)") })
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (title.isNotBlank()) Store.addMilestone(g.id, title.trim(), due.trim())
-                    showAdd = false
-                }) { Text("Add") }
-            },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } }
+        MilestoneDialog(
+            heading = "New milestone", initTitle = "",
+            initDue = LocalDate.now().plusMonths(1).toString(),
+            onSave = { t, d -> Store.addMilestone(g.id, t, d) },
+            onClose = { showAdd = false }
         )
     }
+    if (editIndex in g.milestones.indices) {
+        val m = g.milestones[editIndex]
+        MilestoneDialog(
+            heading = "Edit milestone", initTitle = m.title, initDue = m.due,
+            onSave = { t, d -> Store.editMilestone(g.id, editIndex, t, d) },
+            onClose = { editIndex = -1 }
+        )
+    }
+    if (deleteIndex in g.milestones.indices) {
+        val m = g.milestones[deleteIndex]
+        AlertDialog(
+            onDismissRequest = { deleteIndex = -1 },
+            title = { Text("Delete milestone?") },
+            text = { Text(m.title) },
+            confirmButton = {
+                TextButton(onClick = {
+                    Store.deleteMilestone(g.id, deleteIndex)
+                    deleteIndex = -1
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { deleteIndex = -1 }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+fun MilestoneDialog(
+    heading: String,
+    initTitle: String,
+    initDue: String,
+    onSave: (String, String) -> Unit,
+    onClose: () -> Unit
+) {
+    var title by remember { mutableStateOf(initTitle) }
+    var due by remember { mutableStateOf(initDue) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(heading) },
+        text = {
+            Column {
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = due, onValueChange = { due = it }, label = { Text("Due (YYYY-MM-DD)") })
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (title.isNotBlank()) onSave(title.trim(), due.trim())
+                onClose()
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } }
+    )
 }
 
 @Composable

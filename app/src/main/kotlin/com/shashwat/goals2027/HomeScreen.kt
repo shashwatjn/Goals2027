@@ -51,7 +51,6 @@ fun GoalCard(g: Goal, onOpen: (String) -> Unit) {
     val st = Logic.status(g)
     val p = Logic.progress(g)
     val accent = Color(g.accent)
-    val doneToday = g.days.contains(LocalDate.now().toString())
     GCard(Modifier.clickable { onOpen(g.id) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(g.emoji, fontSize = 28.sp)
@@ -64,21 +63,13 @@ fun GoalCard(g: Goal, onOpen: (String) -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         ProgressBar(p, accent)
-        if (g.type == GType.COUNTER || g.type == GType.STREAK) {
+        if (g.type == GType.COUNTER) {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                if (g.type == GType.COUNTER) {
-                    Button(
-                        onClick = { Store.addCount(g.id) },
-                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
-                    ) { Text("+1") }
-                } else {
-                    Button(
-                        onClick = { Store.markStreakToday(g.id) },
-                        enabled = !doneToday,
-                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
-                    ) { Text(if (doneToday) "Done today" else "Done today? Tap") }
-                }
+                Button(
+                    onClick = { Store.addCount(g.id) },
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
+                ) { Text("+1") }
             }
         }
     }

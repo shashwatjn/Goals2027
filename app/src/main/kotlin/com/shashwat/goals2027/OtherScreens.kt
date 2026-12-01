@@ -22,10 +22,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -121,6 +125,8 @@ fun SettingsScreen(onPreview: () -> Unit) {
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val enabled = accessibilityEnabled(ctx)
     val due = Logic.checkInDue() != null
+    var pasted by remember { mutableStateOf("") }
+    var showImport by remember { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -183,6 +189,27 @@ fun SettingsScreen(onPreview: () -> Unit) {
         }
 
         GCard {
+            Text("Import from NightLock", color = TextC, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "In NightLock, share the weekly or monthly summary to Goals 2027 and it opens here. " +
+                    "Or paste the summary text below.",
+                color = MutedC, fontSize = 13.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = pasted, onValueChange = { pasted = it },
+                modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4,
+                placeholder = { Text("Paste summary here") }
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { if (pasted.isNotBlank()) showImport = true },
+                enabled = pasted.isNotBlank()
+            ) { Text("Preview import", color = Amber) }
+        }
+
+        GCard {
             Text("Emergency", color = TextC, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 "If you are ever stuck, switch Strict lock off here, or use Emergency bypass on the lock screen. " +
@@ -191,5 +218,11 @@ fun SettingsScreen(onPreview: () -> Unit) {
             )
         }
         Spacer(Modifier.height(24.dp))
+    }
+    if (showImport) {
+        ImportDialog(pasted) {
+            showImport = false
+            pasted = ""
+        }
     }
 }
