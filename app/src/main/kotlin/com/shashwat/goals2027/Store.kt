@@ -46,8 +46,21 @@ object Store {
         snoozeUsedWeek = p.getString("snoozeUsedWeek", "") ?: ""
         bypassWeek = p.getString("bypassWeek", "") ?: ""
         imported = p.getString("imported", "")!!.split("|").filter { it.isNotBlank() }.toSet()
+        addMissingDefaults()
         loaded = true
         save()
+    }
+
+    /** Adds goals introduced in later versions to an existing install, without touching existing data. */
+    private fun addMissingDefaults() {
+        for (d in Defaults.goals()) {
+            if (d.id != "moments") continue
+            if (goals.any { it.id == d.id }) continue
+            val at = goals.indexOfFirst { it.id == "meetups" }
+            val list = goals.toMutableList()
+            list.add(if (at >= 0) at + 1 else list.size, d)
+            goals = list
+        }
     }
 
     private fun save() {
@@ -380,6 +393,10 @@ object Defaults {
         Goal(
             id = "meetups", title = "Meetups attended", emoji = "🎟️",
             type = GType.COUNTER, target = 12.0, accent = 0xFF4DD0E1
+        ),
+        Goal(
+            id = "moments", title = "Join a stranger moment (filmed)", emoji = "🎬",
+            type = GType.COUNTER, target = 12.0, accent = 0xFFFFB74D
         ),
         Goal(
             id = "japanese", title = "Japanese: 365-day streak", emoji = "🗾",

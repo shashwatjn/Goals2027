@@ -73,7 +73,8 @@ object Importer {
                 "conversations" to ("talk" to "Conversations"),
                 "dates" to ("dates" to "Dates"),
                 "coffees" to ("coffee" to "Coffee or calls"),
-                "meetups" to ("meetups" to "Meetups")
+                "meetups" to ("meetups" to "Meetups"),
+                "moments" to ("moments" to "Stranger moments")
             )
             for ((field, pair) in counters) {
                 if (d.has(field)) {
@@ -84,7 +85,7 @@ object Importer {
                     }
                 }
             }
-        } else if (d.has("conversations") || d.has("dates") || d.has("coffees") || d.has("meetups")) {
+        } else if (d.has("conversations") || d.has("dates") || d.has("coffees") || d.has("meetups") || d.has("moments")) {
             lines.add("(Counts are only taken from weekly summaries, so they are skipped here.)")
         }
         val done = d.optJSONArray("milestones_done")
