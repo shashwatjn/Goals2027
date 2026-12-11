@@ -53,6 +53,9 @@ object Store {
 
     /** Adds goals introduced in later versions to an existing install, without touching existing data. */
     private fun addMissingDefaults() {
+        goals = goals.map {
+            if (it.id == "casual" && it.title.startsWith("Casual connections (")) it.copy(title = "Casual connections") else it
+        }
         for (d in Defaults.goals()) {
             if (d.id != "moments" && d.id != "casual") continue
             if (goals.any { it.id == d.id }) continue
@@ -388,7 +391,7 @@ object Defaults {
             type = GType.COUNTER, target = 12.0, accent = 0xFFFF6B6B
         ),
         Goal(
-            id = "casual", title = "Casual connections (12 hookups, or 4-5 ongoing FWBs)", emoji = "💫",
+            id = "casual", title = "Casual connections", emoji = "💫",
             type = GType.COUNTER, target = 12.0, accent = 0xFFF06292
         ),
         Goal(
